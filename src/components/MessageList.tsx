@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Message, Profile } from '../lib/types'
 import { classes, dayKey, dayLabel, formatTime } from '../lib/utils'
 import { Avatar } from './Avatar'
-import { JumpIcon, TrashIcon } from './icons'
+import { ReportDialog } from './ReportDialog'
+import { CheckIcon, FlagIcon, JumpIcon, TrashIcon } from './icons'
 
 interface MessageListProps {
   roomId: string
@@ -11,7 +12,9 @@ interface MessageListProps {
   messages: Message[]
   profile: Profile | null
   typingName: string | null
+  reportedIds: ReadonlySet<string>
   onDelete: (id: string) => void
+  onReport: (id: string, reason: string, details: string) => Promise<void>
 }
 
 const LINK_PATTERN = /(https?:\/\/[^\s<>"']+)/g
@@ -37,10 +40,13 @@ export function MessageList({
   messages,
   profile,
   typingName,
+  reportedIds,
   onDelete,
+  onReport,
 }: MessageListProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const [atBottom, setAtBottom] = useState(true)
+  const [reportTarget, setReportTarget] = useState<Message | null>(null)
   const atBottomRef = useRef(true)
 
   const scrollToBottom = (behavior: ScrollBehavior = 'auto') => {
@@ -123,7 +129,7 @@ export function MessageList({
                   )}
                   <div className="message-body">{renderBody(message.body)}</div>
                 </div>
-                {own && (
+                {own ? (
                   <button
                     className="message-delete"
                     onClick={() => onDelete(message.id)}
@@ -131,6 +137,18 @@ export function MessageList({
                     title="Delete message"
                   >
                     <TrashIcon />
+                  </button>
+                ) : (
+                  <button
+                    className="message-report"
+                    onClick={() => setReportTarget(message)}
+                    disabled={reportedIds.has(message.id)}
+                    aria-label={
+                      reportedIds.has(message.id) ? 'Message already reported' : 'Report message'
+                    }
+                    title={reportedIds.has(message.id) ? 'Reported for review' : 'Report message'}
+                  >
+                    {reportedIds.has(message.id) ? <CheckIcon /> : <FlagIcon />}
                   </button>
                 )}
               </article>
@@ -165,6 +183,12 @@ export function MessageList({
           Latest
         </button>
       )}
+
+      <ReportDialog
+        message={reportTarget}
+        onClose={() => setReportTarget(null)}
+        onSubmit={onReport}
+      />
     </div>
   )
 }

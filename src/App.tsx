@@ -6,17 +6,26 @@ import { MessageList } from './components/MessageList'
 import { ProfileDialog } from './components/ProfileDialog'
 import { Sidebar } from './components/Sidebar'
 import { Toast } from './components/Toast'
+import { WelcomeDialog } from './components/WelcomeDialog'
 import { Avatar } from './components/Avatar'
 import { useChat } from './hooks/useChat'
 import { classes, relativeConnection } from './lib/utils'
 
 const BANNER_KEY = 'aniscroll-chat:demo-banner-dismissed'
+const WELCOME_KEY = 'aniscroll-chat:welcome-seen'
 const README_URL = 'https://github.com/aryannayak-real/aniscroll-chat#connect-supabase'
 
 export default function App() {
   const chat = useChat()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [welcomeOpen, setWelcomeOpen] = useState(() => {
+    try {
+      return localStorage.getItem(WELCOME_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
   const [bannerDismissed, setBannerDismissed] = useState(() => {
     try {
       return sessionStorage.getItem(BANNER_KEY) === '1'
@@ -29,6 +38,15 @@ export default function App() {
   const fatal = !chat.ready && chat.error
 
   const closeProfile = useCallback(() => setProfileOpen(false), [])
+
+  const continueToChat = () => {
+    setWelcomeOpen(false)
+    try {
+      localStorage.setItem(WELCOME_KEY, '1')
+    } catch {
+      // Non-critical.
+    }
+  }
 
   const dismissBanner = () => {
     setBannerDismissed(true)
@@ -128,9 +146,11 @@ export default function App() {
               messages={chat.messages}
               profile={chat.profile}
               typingName={chat.typing?.displayName ?? null}
+              reportedIds={chat.reportedIds}
               onDelete={(id) => {
                 if (window.confirm('Delete this message?')) void chat.deleteMessage(id)
               }}
+              onReport={chat.reportMessage}
             />
             <Composer
               disabled={!chat.ready || !chat.roomId}
@@ -152,7 +172,15 @@ export default function App() {
         />
       )}
 
-      <Toast message={chat.error} onClose={chat.clearError} />
+      <WelcomeDialog open={chat.ready && welcomeOpen} onContinue={continueToChat} />
+
+      <Toast
+        message={chat.error ?? chat.notice}
+        onClose={() => {
+          chat.clearError()
+          chat.clearNotice()
+        }}
+      />
     </div>
   )
 }

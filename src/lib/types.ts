@@ -45,6 +45,7 @@ export interface ChatBackend {
   listMessages(roomId: string, limit?: number): Promise<Message[]>
   sendMessage(roomId: string, body: string): Promise<Message>
   deleteMessage(id: string): Promise<void>
+  reportMessage(id: string, reason: string, details?: string): Promise<void>
   updateDisplayName(name: string): Promise<Profile>
   sendTyping(roomId: string): void
   subscribe(roomId: string, handlers: SubscriptionHandlers): () => void

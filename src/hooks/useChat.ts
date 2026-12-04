@@ -26,6 +26,8 @@ export function useChat() {
   const [online, setOnline] = useState(1)
   const [typing, setTyping] = useState<TypingUser | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set())
   const [ready, setReady] = useState(false)
   const typingTimer = useRef<number | null>(null)
 
@@ -149,6 +151,27 @@ export function useChat() {
     }
   }, [])
 
+  const reportMessage = useCallback(
+    async (id: string, reason: string, details?: string) => {
+      if (reportedIds.has(id)) return
+      setError(null)
+      try {
+        await backend.reportMessage(id, reason, details)
+        setReportedIds((current) => {
+          if (current.has(id)) return current
+          const next = new Set(current)
+          next.add(id)
+          return next
+        })
+        setNotice('Report sent for review. Thank you.')
+      } catch (reportError) {
+        setError(messageFromError(reportError))
+        throw reportError
+      }
+    },
+    [reportedIds],
+  )
+
   const updateDisplayName = useCallback(async (name: string) => {
     const updated = await backend.updateDisplayName(name)
     setProfile(updated)
@@ -167,6 +190,7 @@ export function useChat() {
   }, [roomId])
 
   const clearError = useCallback(() => setError(null), [])
+  const clearNotice = useCallback(() => setNotice(null), [])
 
   return {
     mode: backend.mode,
@@ -178,12 +202,16 @@ export function useChat() {
     online,
     typing,
     error,
+    notice,
+    reportedIds,
     ready,
     selectRoom,
     sendMessage,
     deleteMessage,
+    reportMessage,
     updateDisplayName,
     notifyTyping,
     clearError,
+    clearNotice,
   }
 }

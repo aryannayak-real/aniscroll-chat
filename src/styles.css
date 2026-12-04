@@ -719,7 +719,8 @@ a:hover {
   margin-top: -2px;
 }
 
-.message-delete {
+.message-delete,
+.message-report {
   display: grid;
   place-items: center;
   width: 26px;
@@ -735,13 +736,33 @@ a:hover {
 }
 
 .message:hover .message-delete,
-.message-delete:focus-visible {
+.message:hover .message-report,
+.message-delete:focus-visible,
+.message-report:focus-visible {
   opacity: 1;
 }
 
-.message-delete:hover {
+.message-delete:hover,
+.message-report:hover:not(:disabled) {
   color: var(--accent-text);
   background: rgba(207, 67, 52, 0.14);
+}
+
+.message-report:disabled {
+  cursor: default;
+  color: var(--faint);
+  opacity: 0;
+}
+
+.message:hover .message-report:disabled {
+  opacity: 0.55;
+}
+
+@media (hover: none) {
+  .message-delete,
+  .message-report {
+    opacity: 0.6;
+  }
 }
 
 .typing {
@@ -1142,6 +1163,188 @@ a:hover {
   color: var(--faint);
   font-size: 11px;
   line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ */
+/* Report                                                              */
+/* ------------------------------------------------------------------ */
+
+.report-modal {
+  width: min(520px, 100%);
+}
+
+.report-head {
+  padding-right: 32px;
+}
+
+.report-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.report-head p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.report-preview {
+  margin-top: 18px;
+  padding: 10px 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+}
+
+.report-preview span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.report-preview p {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-wrap;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.report-form label {
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.report-form label span {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.report-form select,
+.report-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.report-form select:focus,
+.report-form textarea:focus {
+  border-color: rgba(207, 67, 52, 0.6);
+  box-shadow: 0 0 0 3px rgba(207, 67, 52, 0.1);
+}
+
+.report-form textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Welcome                                                             */
+/* ------------------------------------------------------------------ */
+
+.welcome-backdrop {
+  z-index: 150;
+}
+
+.welcome-modal {
+  width: min(460px, 100%);
+  text-align: center;
+}
+
+.welcome-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 16px;
+  color: var(--accent-text);
+  background: rgba(207, 67, 52, 0.14);
+  border: 1px solid rgba(207, 67, 52, 0.28);
+  border-radius: 50%;
+}
+
+.welcome-modal h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.welcome-intro {
+  margin: 10px auto 0;
+  max-width: 36ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.welcome-rules {
+  display: grid;
+  gap: 9px;
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  list-style: none;
+  text-align: left;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+}
+
+.welcome-rules li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.welcome-rules li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: var(--accent-text);
+}
+
+.welcome-continue {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 20px;
 }
 
 /* ------------------------------------------------------------------ */

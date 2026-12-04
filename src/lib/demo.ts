@@ -269,6 +269,10 @@ export function createDemoBackend(): ChatBackend {
       post({ type: 'update', tabId })
     },
 
+    async reportMessage() {
+      throw new Error('Reports are sent only in the live chat. Connect Supabase to enable reporting.')
+    },
+
     async updateDisplayName(name) {
       const normalized = normalizeDisplayName(name)
       if (normalized.length === 0) throw new Error('Please choose a name.')

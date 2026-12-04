@@ -274,6 +274,20 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
       if (error) throw friendlyError(error)
     },
 
+    async reportMessage(id, reason, details) {
+      requireProfile()
+      const trimmedReason = reason.trim()
+      if (!trimmedReason) throw new Error('Choose a reason for the report.')
+
+      const { error } = await client.rpc('submit_report', {
+        target_message_id: id,
+        target_reason: trimmedReason,
+        target_details: details?.trim() || null,
+      })
+
+      if (error) throw friendlyError(error)
+    },
+
     async updateDisplayName(name) {
       const current = requireProfile()
       const normalized = normalizeDisplayName(name)
