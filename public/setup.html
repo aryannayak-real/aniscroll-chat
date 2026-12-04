@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c0b0a" />
+    <title>AniScroll Chat — Supabase setup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c0b0a;
+        --bg-raised: #12100e;
+        --text: #e9e3d9;
+        --muted: #a69e92;
+        --faint: #8a8177;
+        --line: rgba(243, 238, 229, 0.15);
+        --accent: #cf4334;
+        --accent-text: #f08e80;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: var(--text);
+        background: radial-gradient(900px 500px at 80% -10%, rgba(207, 67, 52, 0.1), transparent 60%), var(--bg);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.55;
+      }
+      main {
+        width: min(560px, 100%);
+        padding: 28px;
+        background: var(--bg-raised);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      h1 { margin: 0 0 4px; font-size: 23px; letter-spacing: -0.01em; }
+      .sub { margin: 0 0 22px; color: var(--faint); font-size: 13px; }
+      ol { margin: 0 0 22px; padding-left: 20px; color: var(--muted); font-size: 13.5px; }
+      li { margin-bottom: 9px; }
+      li strong { color: var(--text); font-weight: 600; }
+      label { display: block; margin-bottom: 6px; color: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        outline: none;
+      }
+      input:focus { border-color: rgba(207, 67, 52, 0.6); box-shadow: 0 0 0 3px rgba(207, 67, 52, 0.1); }
+      button {
+        width: 100%;
+        margin-top: 10px;
+        padding: 11px 14px;
+        color: #f3eee5;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--accent);
+        border: 0;
+        border-radius: 9px;
+        cursor: pointer;
+      }
+      button:hover { background: #b9372a; }
+      button:disabled { cursor: wait; opacity: 0.6; }
+      .note { margin: 16px 0 0; color: var(--faint); font-size: 11.5px; }
+      .error { margin: 10px 0 0; color: var(--accent-text); font-size: 12.5px; }
+      code { color: var(--accent-text); font-family: ui-monospace, monospace; font-size: 0.92em; }
+      a { color: var(--accent-text); }
+      .fallback { margin-top: 14px; font-size: 11.5px; color: var(--faint); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>AniScroll Chat — database setup</h1>
+      <p class="sub">Two clicks and the schema is in your Supabase project.</p>
+
+      <ol>
+        <li>
+          In Supabase, open <strong>Authentication → Providers → Anonymous</strong>
+          and enable it. Save.
+        </li>
+        <li>Enter your project ref (or paste the project URL) below.</li>
+        <li>
+          Press <strong>Open SQL editor</strong>. The schema is preloaded — just
+          click <strong>Run</strong>.
+        </li>
+      </ol>
+
+      <label for="ref">Project ref or URL</label>
+      <input id="ref" autocomplete="off" autocapitalize="none" spellcheck="false"
+        placeholder="abcdefghijklmnopqrst or https://abcdefghijklmnopqrst.supabase.co" />
+      <button id="open" type="button">Open SQL editor</button>
+      <p id="error" class="error" hidden></p>
+
+      <p class="note">
+        Nothing is sent anywhere by this page. The SQL is loaded from this site and
+        placed in the editor URL; your browser talks to Supabase directly.
+      </p>
+      <p class="fallback">
+        If the editor does not open, use the manual file:
+        <a href="./setup.sql" target="_blank" rel="noreferrer">setup.sql</a>.
+      </p>
+    </main>
+
+    <script>
+      const input = document.getElementById('ref')
+      const button = document.getElementById('open')
+      const error = document.getElementById('error')
+
+      // Prefill from ?ref= when the link was generated for a specific project.
+      const params = new URLSearchParams(location.search)
+      if (params.get('ref')) input.value = params.get('ref')
+
+      const REF_PATTERN = /^[a-z0-9]{20}$/
+
+      function parseRef(raw) {
+        const value = raw.trim()
+        const fromUrl = value.match(/([a-z0-9]{20})\.supabase\.co/i)
+        if (fromUrl) return fromUrl[1].toLowerCase()
+        return value.toLowerCase()
+      }
+
+      function showError(message) {
+        error.textContent = message
+        error.hidden = false
+      }
+
+      button.addEventListener('click', async () => {
+        error.hidden = true
+        const ref = parseRef(input.value)
+        if (!REF_PATTERN.test(ref)) {
+          showError('That does not look like a project ref. Copy the Project URL from Settings → API.')
+          return
+        }
+
+        button.disabled = true
+        button.textContent = 'Loading schema…'
+        try {
+          const response = await fetch('./setup.sql', { cache: 'no-store' })
+          if (!response.ok) throw new Error('Could not load setup.sql')
+          const sql = await response.text()
+          const url =
+            'https://supabase.com/dashboard/project/' +
+            ref +
+            '/sql/new?content=' +
+            encodeURIComponent(sql)
+          location.href = url
+        } catch (loadError) {
+          button.disabled = false
+          button.textContent = 'Open SQL editor'
+          showError(loadError.message || 'Could not load the schema.')
+        }
+      })
+    </script>
+  </body>
+</html>
