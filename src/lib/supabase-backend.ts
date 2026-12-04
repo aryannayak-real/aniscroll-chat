@@ -100,6 +100,7 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
   let profile: Profile | null = null
   const senderCache = new Map<string, Sender>()
   let activeChannel: ReturnType<SupabaseClient['channel']> | null = null
+  let channelReady = false
   let lastTypingAt = 0
 
   function requireProfile(): Profile {
@@ -298,7 +299,7 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
 
     sendTyping() {
       const current = profile
-      if (!current || !activeChannel) return
+      if (!current || !activeChannel || !channelReady) return
 
       const now = Date.now()
       if (now - lastTypingAt < 1800) return
@@ -316,6 +317,7 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
     subscribe(roomId, handlers: SubscriptionHandlers) {
       const current = requireProfile()
       handlers.onStatus('connecting')
+      channelReady = false
 
       const channel = client.channel(`room:${roomId}`, {
         config: {
@@ -372,6 +374,7 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
 
       channel.subscribe((status) => {
         if (status === 'SUBSCRIBED') {
+          channelReady = true
           handlers.onStatus('online')
           void channel
             .track({
@@ -380,12 +383,16 @@ export function createSupabaseBackend(client: SupabaseClient): ChatBackend {
             })
             .catch(() => undefined)
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          channelReady = false
           handlers.onStatus('offline')
         }
       })
 
       return () => {
-        if (activeChannel === channel) activeChannel = null
+        if (activeChannel === channel) {
+          activeChannel = null
+          channelReady = false
+        }
         void client.removeChannel(channel)
       }
     },
