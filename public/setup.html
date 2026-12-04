@@ -69,7 +69,14 @@
       }
       button:hover { background: #b9372a; }
       button:disabled { cursor: wait; opacity: 0.6; }
+      button.secondary {
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid var(--line);
+      }
+      button.secondary:hover { color: var(--text); background: rgba(243, 238, 229, 0.05); }
       .note { margin: 16px 0 0; color: var(--faint); font-size: 11.5px; }
+      .divider { height: 1px; margin: 22px 0 16px; background: var(--line); }
       .error { margin: 10px 0 0; color: var(--accent-text); font-size: 12.5px; }
       code { color: var(--accent-text); font-family: ui-monospace, monospace; font-size: 0.92em; }
       a { color: var(--accent-text); }
@@ -99,6 +106,13 @@
       <button id="open" type="button">Open SQL editor</button>
       <p id="error" class="error" hidden></p>
 
+      <div class="divider"></div>
+      <button id="cleanup" class="secondary" type="button">Clean up test messages</button>
+      <p class="fallback">
+        After testing, this opens the SQL editor with a cleanup query for the
+        messages created by the verification scripts.
+      </p>
+
       <p class="note">
         Nothing is sent anywhere by this page. The SQL is loaded from this site and
         placed in the editor URL; your browser talks to Supabase directly.
@@ -112,6 +126,7 @@
     <script>
       const input = document.getElementById('ref')
       const button = document.getElementById('open')
+      const cleanup = document.getElementById('cleanup')
       const error = document.getElementById('error')
 
       // Prefill from ?ref= when the link was generated for a specific project.
@@ -132,7 +147,7 @@
         error.hidden = false
       }
 
-      button.addEventListener('click', async () => {
+      async function openSql(file, trigger, loadingLabel, fallbackLabel) {
         error.hidden = true
         const ref = parseRef(input.value)
         if (!REF_PATTERN.test(ref)) {
@@ -140,11 +155,11 @@
           return
         }
 
-        button.disabled = true
-        button.textContent = 'Loading schema…'
+        trigger.disabled = true
+        trigger.textContent = loadingLabel
         try {
-          const response = await fetch('./setup.sql', { cache: 'no-store' })
-          if (!response.ok) throw new Error('Could not load setup.sql')
+          const response = await fetch('./' + file, { cache: 'no-store' })
+          if (!response.ok) throw new Error('Could not load ' + file)
           const sql = await response.text()
           const url =
             'https://supabase.com/dashboard/project/' +
@@ -153,10 +168,18 @@
             encodeURIComponent(sql)
           location.href = url
         } catch (loadError) {
-          button.disabled = false
-          button.textContent = 'Open SQL editor'
-          showError(loadError.message || 'Could not load the schema.')
+          trigger.disabled = false
+          trigger.textContent = fallbackLabel
+          showError(loadError.message || 'Could not load the SQL.')
         }
+      }
+
+      button.addEventListener('click', () => {
+        void openSql('setup.sql', button, 'Loading schema…', 'Open SQL editor')
+      })
+
+      cleanup.addEventListener('click', () => {
+        void openSql('cleanup.sql', cleanup, 'Loading cleanup…', 'Clean up test messages')
       })
     </script>
   </body>
