@@ -87,6 +87,16 @@ frontend.**
 
 Restart `npm run dev`. The demo banner disappears and messages are now shared.
 
+Before opening the app, you can verify the whole backend from the terminal:
+
+```bash
+npm run check:supabase
+```
+
+It signs in anonymously, reads rooms, creates your profile, sends a message,
+and deletes it again. Any missing table, RLS mistake, or disabled anonymous
+provider is reported clearly.
+
 ### 5. Deploy to GitHub Pages
 
 The workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
@@ -204,6 +214,7 @@ format; `src/lib/id.ts` is a byte-for-byte port of it.
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run typecheck` | Type-check only |
+| `npm run check:supabase` | End-to-end backend check against `.env` |
 
 ## License
 
